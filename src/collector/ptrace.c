@@ -166,7 +166,7 @@ int collector_next(collector_t *c, raw_event_t *ev) {
         if (!t) {
             // child's first stop arrived before the parent's fork event
             // it starts inside its own clone/fork syscall exit
-            if (!add_thread(c, tid, 1, 0)) {
+            if (!add_thread(c, tid, 0, 0)) {
                 kill(tid, SIGKILL);
                 return -1;
             }
@@ -184,7 +184,7 @@ int collector_next(collector_t *c, raw_event_t *ev) {
                 unsigned long msg = 0;
                 ptrace(PTRACE_GETEVENTMSG, tid, 0, &msg);
                 pid_t child = (pid_t)msg;
-                if (!find_thread(c, child) && !add_thread(c, child, 1, 1)) return -1;
+                if (!find_thread(c, child) && !add_thread(c, child, 0, 1)) return -1;
             }
             resume(tid, 0); // event stops are never forwarded
             continue;
