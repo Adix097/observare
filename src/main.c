@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "collector/collector.h"
+#include "syscall/syscall.h"
 
 int main(int argc, char **argv) {
     int i = 1;
@@ -18,8 +19,8 @@ int main(int argc, char **argv) {
     int rc;
     while ((rc = collector_next(c, &ev)) == 1) {
         switch (ev.kind) {
-            case RAW_SYSCALL_ENTRY: printf("ENTRY nr=%ld\n", ev.nr); break;
-            case RAW_SYSCALL_EXIT: printf("EXIT  nr=%ld ret=%lld\n", ev.nr, ev.ret); break;
+            case RAW_SYSCALL_ENTRY: printf("ENTRY %s (%ld)\n", syscall_name(ev.nr) ? syscall_name(ev.nr) : "unknown", ev.nr); break;
+            case RAW_SYSCALL_EXIT: { int e = 0; int bad = syscall_ret_is_error(ev.ret, &e); printf("EXIT  %s (%ld) ret=%lld %s", syscall_name(ev.nr) ? syscall_name(ev.nr) : "unknown", ev.nr, ev.ret, bad ? "FAILED" : "ok"); if (bad) printf(" (%s)", strerror(e)); printf("\n"); } break;
             case RAW_TARGET_EXITED: printf("target exited with %d\n", ev.exit_code); break;
             case RAW_TARGET_SIGNALED: printf("target killed by signal %d\n", ev.signal); break;
         }
