@@ -14,5 +14,6 @@ add_executable(observare
     src/syscall/syscall.c
     src/events/event.c
     src/events/processor.c
+    src/process/process.c
 )
 target_include_directories(observare PRIVATE src)
