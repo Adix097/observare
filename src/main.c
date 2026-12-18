@@ -19,8 +19,34 @@ int main(int argc, char **argv) {
     int rc;
     while ((rc = collector_next(c, &ev)) == 1) {
         switch (ev.kind) {
-            case RAW_SYSCALL_ENTRY: printf("ENTRY %s (%ld)\n", syscall_name(ev.nr) ? syscall_name(ev.nr) : "unknown", ev.nr); break;
-            case RAW_SYSCALL_EXIT: { int e = 0; int bad = syscall_ret_is_error(ev.ret, &e); printf("EXIT  %s (%ld) ret=%lld %s", syscall_name(ev.nr) ? syscall_name(ev.nr) : "unknown", ev.nr, ev.ret, bad ? "FAILED" : "ok"); if (bad) printf(" (%s)", strerror(e)); printf("\n"); } break;
+            case RAW_SYSCALL_ENTRY: {
+                if (ev.nr == 257) { 
+                    char p[4096]; 
+                    int n = collector_read_string(c, ev.args[1], p, sizeof p); 
+                    printf("\tpath: %s\n", n < 0 ? "<unreadable>" : p); 
+                }
+                
+                printf("ENTRY %s (%ld)\n", syscall_name(ev.nr) ? syscall_name(ev.nr) : "unknown", ev.nr); 
+                break;
+            }
+            case RAW_SYSCALL_EXIT: {
+                int e = 0; 
+                int bad = syscall_ret_is_error(ev.ret, &e); 
+                printf(
+                    "EXIT  %s (%ld) ret=%lld %s", 
+                    syscall_name(ev.nr) ? syscall_name(ev.nr) : "unknown", 
+                    ev.nr, 
+                    ev.ret, 
+                    bad ? "FAILED" : "ok"
+                ); 
+                
+                if (bad) {
+                    printf(" (%s)", strerror(e)); 
+                    printf("\n");
+                }
+
+                break;
+            }
             case RAW_TARGET_EXITED: printf("target exited with %d\n", ev.exit_code); break;
             case RAW_TARGET_SIGNALED: printf("target killed by signal %d\n", ev.signal); break;
         }

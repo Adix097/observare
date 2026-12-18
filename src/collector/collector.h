@@ -1,6 +1,7 @@
 #ifndef OBSERVARE_COLLECTOR_H
 #define OBSERVARE_COLLECTOR_H
 
+#include <stddef.h>
 #include <sys/types.h>
 
 typedef enum {
@@ -33,5 +34,10 @@ int collector_next(collector_t *c, raw_event_t *ev);
 
 // frees the collector; kills the target if it is still alive
 void collector_destroy(collector_t *c);
+
+// Copy a NUL-terminated string from the (stopped) target into buf
+// Always NUL-terminates. Returns length, or -1 if unreadable
+// Result is truncated if longer than size-1
+int collector_read_string(collector_t *c, unsigned long long addr, char *buf, size_t size);
 
 #endif

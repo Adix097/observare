@@ -6,8 +6,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include <unistd.h>
 #include <sys/ptrace.h>
+#include <sys/uio.h>
 #include <sys/user.h>
 #include <sys/wait.h>
 
@@ -134,4 +136,33 @@ void collector_destroy(collector_t *c) {
         waitpid(c->pid, &status, 0);
     }
     free(c);
+}
+
+int collector_read_string(collector_t *c, unsigned long long addr, char *buf, size_t size) {
+    if (!c || !buf || size == 0) return -1;
+    buf[0] = '\0';
+
+    if (addr == 0) return -1;
+
+    size_t got = 0;
+    while (got < size - 1) {
+        size_t want = size - 1 - got;
+        if (want > 64) want = 64; // dont cross a page boundary in one read; the next page may be unmapped
+        size_t to_page_end = 4096 - ((addr + got) % 4096);
+        if (want > to_page_end) want = to_page_end;
+
+        struct iovec local = { buf + got, want };
+        struct iovec remote = { (void *)(uintptr_t)(addr + got), want };
+        ssize_t n = process_vm_readv(c->pid, &local, 1, &remote, 1, 0);
+        if (n <= 0) {
+            if (got == 0) return -1;
+            break;
+        }
+        for (ssize_t i = 0; i < n; i++) {
+            if (buf[got + i] == '\0') return (int)(got + i);
+        }
+        got += (size_t)n;
+    }
+    buf[got] = '\0';
+    return (int)got;
 }
