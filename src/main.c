@@ -10,7 +10,7 @@ static void print_event(const event_t *e) {
 
     printf("[EVENT #%llu] %s %s", (unsigned long long)e->seq, event_type_str(e->type), result_str(e->result));
     if (e->result == RESULT_FAILURE) printf(" (%s)", strerror(e->err));
-    printf("\n\ttid: %d\n    path: %s\n", e->tid, e->has_target ? e->target : "<unknown>");
+    printf("\n\ttid: %d\n\tpath: %s\n", e->tid, e->has_target ? e->target : "<unknown>");
 }
 
 int main(int argc, char **argv) {

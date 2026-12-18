@@ -10,15 +10,21 @@
 
 #define SYS_EXECVE 59
 #define SYS_OPENAT 257
+#define MAX_PENDING 256
+
+// one in-flight syscall (entry seen, exit not yet) per thread
+typedef struct {
+    int used;
+    pid_t tid;
+    raw_event_t entry;
+    int has_target;
+    char target[EVENT_TARGET_MAX];
+} pending_t;
 
 struct processor {
     collector_t *collector;
     uint64_t next_seq;
-    // The pending entry held until its exit arrives
-    int have_entry;
-    raw_event_t entry;
-    int has_target;
-    char target[EVENT_TARGET_MAX];
+    pending_t pending[MAX_PENDING];
 };
 
 static uint64_t now_ns(void) {
@@ -35,6 +41,25 @@ processor_t *processor_create(collector_t *c) {
 
 void processor_destroy(processor_t *p) { free(p); }
 
+static pending_t *find_pending(processor_t *p, pid_t tid) {
+    for (int i = 0; i < MAX_PENDING; i++)
+        if (p->pending[i].used && p->pending[i].tid == tid) return &p->pending[i];
+    return NULL;
+}
+
+static pending_t *alloc_pending(processor_t *p, pid_t tid) {
+    pending_t *s = find_pending(p, tid);
+    if (s) return s;
+    for (int i = 0; i < MAX_PENDING; i++) {
+        if (!p->pending[i].used) {
+            p->pending[i].used = 1;
+            p->pending[i].tid = tid;
+            return &p->pending[i];
+        }
+    }
+    return NULL; // full, this event is dropped
+}
+
 // -1 = none.
 static int path_arg_index(long nr) {
     if (nr == SYS_OPENAT) return 1;
@@ -50,25 +75,38 @@ static event_type_t type_for(long nr) {
 
 int processor_feed(processor_t *p, const raw_event_t *raw, event_t *out) {
     if (raw->kind == RAW_SYSCALL_ENTRY) {
-        p->entry = *raw;
-        p->have_entry = 1;
-        p->has_target = 0;
+        pending_t *s = alloc_pending(p, raw->tid);
+        if (!s) return 0;
+        s->entry = *raw;
+        s->has_target = 0;
         int idx = path_arg_index(raw->nr);
         if (idx >= 0) {
-            p->has_target = collector_read_string(p->collector, raw->args[idx], p->target, sizeof p->target) >= 0;
+            s->has_target = collector_read_string(
+                p->collector, raw->tid,
+                raw->args[idx], s->target,
+                sizeof s->target
+            ) >= 0;
         }
         return 0;
     }
 
-    if (raw->kind != RAW_SYSCALL_EXIT || !p->have_entry) return 0;
+    if (raw->kind != RAW_SYSCALL_EXIT) {
+        // drop any half-finished syscall
+        pending_t *s = find_pending(p, raw->tid);
+        if (s) s->used = 0;
+        return 0;
+    }
+
+    pending_t *s = find_pending(p, raw->tid);
+    if (!s) return 0; 
 
     memset(out, 0, sizeof *out);
     out->seq = p->next_seq++;
     out->mono_ns = now_ns();
     out->tid = raw->tid;
-    out->syscall_nr = p->entry.nr;
-    out->syscall_name = syscall_name(p->entry.nr);
-    out->type = type_for(p->entry.nr);
+    out->syscall_nr = s->entry.nr;
+    out->syscall_name = syscall_name(s->entry.nr);
+    out->type = type_for(s->entry.nr);
 
     int err = 0;
     if (syscall_ret_is_error(raw->ret, &err)) {
@@ -78,8 +116,8 @@ int processor_feed(processor_t *p, const raw_event_t *raw, event_t *out) {
         out->result = RESULT_SUCCESS;
     }
 
-    out->has_target = p->has_target;
-    if (p->has_target) memcpy(out->target, p->target, sizeof out->target);
-    p->have_entry = 0;
+    out->has_target = s->has_target;
+    if (s->has_target) memcpy(out->target, s->target, sizeof out->target);
+    s->used = 0;
     return 1;
 }
