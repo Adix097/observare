@@ -185,8 +185,13 @@ int collector_next(collector_t *c, raw_event_t *ev) {
                 ptrace(PTRACE_GETEVENTMSG, tid, 0, &msg);
                 pid_t child = (pid_t)msg;
                 if (!find_thread(c, child) && !add_thread(c, child, 0, 1)) return -1;
+                ev->kind = RAW_PROCESS_CREATED;
+                ev->tid = tid;
+                ev->child_tid = child;
+                c->last_tid = tid; // lazy resume will unfreeze the parent
+                return 1;
             }
-            resume(tid, 0); // event stops are never forwarded
+            resume(tid, 0); // other event stops are never forwarded
             continue;
         }
 

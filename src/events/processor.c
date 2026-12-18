@@ -90,6 +90,8 @@ int processor_feed(processor_t *p, const raw_event_t *raw, event_t *out) {
         return 0;
     }
 
+    if (raw->kind == RAW_PROCESS_CREATED) return 0;
+
     if (raw->kind != RAW_SYSCALL_EXIT) {
         // drop any half-finished syscall
         pending_t *s = find_pending(p, raw->tid);

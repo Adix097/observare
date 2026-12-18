@@ -9,6 +9,7 @@ typedef enum {
     RAW_SYSCALL_EXIT,
     RAW_TARGET_EXITED, 
     RAW_TARGET_SIGNALED,
+    RAW_PROCESS_CREATED, // tid = parent, child_tid = new thread
     RAW_THREAD_EXITED     
 } raw_event_kind_t;
 
@@ -16,8 +17,9 @@ typedef enum {
 typedef struct {
     raw_event_kind_t kind;
     pid_t tid;
+    pid_t child_tid; // only for RAW_PROCESS_CREATED
     long nr; // syscall number
-    unsigned long long args[6];    
+    unsigned long long args[6];
     long long ret;
     int exit_code;
     int signal;
