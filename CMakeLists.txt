@@ -11,5 +11,6 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 add_executable(observare
     src/main.c
     src/collector/ptrace.c
+    src/syscall/syscall.c
 )
 target_include_directories(observare PRIVATE src)
