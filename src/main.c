@@ -35,7 +35,8 @@ int main(int argc, char **argv) {
     while ((rc = collector_next(c, &raw)) == 1) {
         if (raw.kind == RAW_TARGET_EXITED)  printf("[INFO] target exited with %d\n", raw.exit_code);
         else if (raw.kind == RAW_TARGET_SIGNALED) printf("[INFO] target killed by signal %d\n", raw.signal);
-        else if (processor_feed(p, &raw, &ev)) print_event(&ev);
+        else if (raw.kind == RAW_PROCESS_CREATED) printf("[INFO] process %d created %d\n", raw.tid, raw.child_tid);
+        if (processor_feed(p, &raw, &ev)) print_event(&ev);
     }
 
     processor_destroy(p);
