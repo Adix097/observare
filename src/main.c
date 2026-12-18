@@ -2,33 +2,15 @@
 #include <string.h>
 
 #include "collector/collector.h"
-#include "syscall/syscall.h"
+#include "events/event.h"
+#include "events/processor.h"
 
-#define SYS_OPENAT 257
+static void print_event(const event_t *e) {
+    if (e->type == EVENT_SYSCALL_OTHER) return;
 
-static const char *name_of(long nr) {
-    const char *n = syscall_name(nr);
-    return n ? n : "unknown";
-}
-
-static void print_entry(collector_t *c, const raw_event_t *ev) {
-    printf("ENTRY %s (%ld)\n", name_of(ev->nr), ev->nr);
-
-    // The target is frozen here so reading its memory is safe
-    if (ev->nr == SYS_OPENAT) {
-        char path[4096];
-        int n = collector_read_string(c, ev->args[1], path, sizeof path);
-        printf("\tpath: %s\n", n < 0 ? "<unreadable>" : path);
-    }
-}
-
-static void print_exit(const raw_event_t *ev) {
-    int err = 0;
-    int failed = syscall_ret_is_error(ev->ret, &err);
-
-    printf("EXIT  %s (%ld) ret=%lld %s", name_of(ev->nr), ev->nr, ev->ret, failed ? "FAILED" : "ok");
-    if (failed) printf(" (%s)", strerror(err));
-    printf("\n");
+    printf("[EVENT #%llu] %s %s", (unsigned long long)e->seq, event_type_str(e->type), result_str(e->result));
+    if (e->result == RESULT_FAILURE) printf(" (%s)", strerror(e->err));
+    printf("\n\ttid: %d\n    path: %s\n", e->tid, e->has_target ? e->target : "<unknown>");
 }
 
 int main(int argc, char **argv) {
@@ -41,17 +23,22 @@ int main(int argc, char **argv) {
 
     collector_t *c = collector_start(&argv[i]);
     if (!c) return 1;
-
-    raw_event_t ev;
-    int rc;
-    while ((rc = collector_next(c, &ev)) == 1) {
-        switch (ev.kind) {
-            case RAW_SYSCALL_ENTRY: print_entry(c, &ev); break;
-            case RAW_SYSCALL_EXIT: print_exit(&ev); break;
-            case RAW_TARGET_EXITED: printf("target exited with %d\n", ev.exit_code); break;
-            case RAW_TARGET_SIGNALED: printf("target killed by signal %d\n", ev.signal); break;
-        }
+    processor_t *p = processor_create(c);
+    if (!p) {
+        collector_destroy(c);
+        return 1;
     }
+
+    raw_event_t raw;
+    event_t ev;
+    int rc;
+    while ((rc = collector_next(c, &raw)) == 1) {
+        if (raw.kind == RAW_TARGET_EXITED)  printf("[INFO] target exited with %d\n", raw.exit_code);
+        else if (raw.kind == RAW_TARGET_SIGNALED) printf("[INFO] target killed by signal %d\n", raw.signal);
+        else if (processor_feed(p, &raw, &ev)) print_event(&ev);
+    }
+
+    processor_destroy(p);
     collector_destroy(c);
     return rc < 0 ? 1 : 0;
 }
