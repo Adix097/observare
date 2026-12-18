@@ -12,5 +12,7 @@ add_executable(observare
     src/main.c
     src/collector/ptrace.c
     src/syscall/syscall.c
+    src/events/event.c
+    src/events/processor.c
 )
 target_include_directories(observare PRIVATE src)
