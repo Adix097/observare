@@ -29,7 +29,7 @@ int main(int argc, char **argv) {
 
     int status;
     waitpid(pid, &status, 0); // SIGSTOP
-    ptrace(PTRACE_SETOPTIONS, pid, 0, PTRACE_O_TRACESYSGOOD);
+    ptrace(PTRACE_SETOPTIONS, pid, 0, PTRACE_O_TRACESYSGOOD | PTRACE_O_TRACEEXEC);
 
     int in_syscall = 0;
     int sig = 0; // signal to pass back to child
@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
                 in_syscall = 0;
             }
         } else {
-            sig = WSTOPSIG(status); 
+            if ((status >> 16) == 0) sig = WSTOPSIG(status); // real signals only
         }
     }
     return 0;
