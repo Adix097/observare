@@ -114,3 +114,9 @@ void tracker_print_tree(const tracker_t* t) {
         if (t->procs[i].parent_tid == 0) print_subtree(t, i, 0);
     }
 }
+
+const proc_info_t* tracker_parent(const tracker_t* t, pid_t tid) {
+    const proc_info_t* p = tracker_find(t, tid);
+    if (!p || p->parent_tid == 0) return NULL;
+    return tracker_find(t, p->parent_tid);
+}

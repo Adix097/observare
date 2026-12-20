@@ -120,9 +120,32 @@ static int rule_sensitive_write(const event_t* e, const tracker_t* tr, alert_t* 
     return 1;
 }
 
+// DR-03: non-shell program -> shell -> another program.
+static int rule_process_chain(const event_t* e, const tracker_t* tr, alert_t* out) {
+    if (e->type != EVENT_PROCESS_EXEC || e->result != RESULT_SUCCESS || !e->has_target) return 0;
+    if (is_shell(e->target)) return 0;
+
+    const proc_info_t* parent = tracker_parent(tr, e->tid);
+    if (!parent || !parent->has_exe || !is_shell(parent->exe)) return 0;
+    const proc_info_t* grand = tracker_parent(tr, parent->tid);
+    if (!grand || !grand->has_exe || is_shell(grand->exe)) return 0;
+
+    memset(out, 0, sizeof *out);
+    out->rule_id = "DR-03";
+    out->rule_name = "Suspicious Process Chain";
+    out->severity = SEV_MEDIUM;
+    out->tid = e->tid;
+    out->parent_tid = parent->tid;
+    snprintf(out->exe, sizeof out->exe, "%s", e->target);
+    snprintf(out->parent_exe, sizeof out->parent_exe, "%s", parent->exe);
+    snprintf(out->reason, sizeof out->reason, "Chain: %.80s -> %.40s -> %.80s", grand->exe, parent->exe, e->target);
+    return 1;
+}
+
 int detection_evaluate(const event_t* e, const tracker_t* tr, alert_t* out) {
     if (rule_shell_exec(e, tr, out)) return 1;
     if (rule_sensitive_write(e, tr, out)) return 1;
+    if (rule_process_chain(e, tr, out)) return 1;
     return 0;
 }
 
