@@ -15,5 +15,6 @@ add_executable(observare
     src/events/event.c
     src/events/processor.c
     src/process/process.c
+    src/detection/detection.c
 )
 target_include_directories(observare PRIVATE src)
