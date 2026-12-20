@@ -91,6 +91,7 @@ int main(int argc, char** argv) {
     event_t ev;
     int rc;
     int root_added = 0;
+    int target_status = 0;
     while ((rc = collector_next(c, &raw)) == 1) {
         if (!root_added) {
             tracker_add_root(tr, raw.tid, now_ns());
@@ -107,6 +108,9 @@ int main(int argc, char** argv) {
         ) {       
             tracker_on_exit(tr, raw.tid);
         }
+
+        if (raw.kind == RAW_TARGET_EXITED) target_status = raw.exit_code;
+        else if (raw.kind == RAW_TARGET_SIGNALED) target_status = 128 + raw.signal;
 
         if (!opt.quiet) {
             if (raw.kind == RAW_TARGET_EXITED) printf("[INFO] target exited with %d\n", raw.exit_code);
@@ -140,5 +144,11 @@ int main(int argc, char** argv) {
     tracker_destroy(tr);
     processor_destroy(p);
     collector_destroy(c);
-    return rc < 0 ? 1 : 0;
+    if (rc < 0) return 1;
+
+    // Exit 127 is ambiguous a child pipe can distinguish exec failures later
+    if (target_status == 127 && !opt.quiet) {
+        fprintf(stderr, "observare: target could not be started (exit 127)\n");
+    }
+    return target_status;
 }
