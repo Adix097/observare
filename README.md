@@ -67,9 +67,30 @@ Only use programs you own or understand.
 
 See [docs/detection-rules.md](docs/detection-rules.md).
 
+## Generating the syscall table for an architecture
+
+Syscall numbers differ per CPU architecture, so the name table is generated, not hand-written. `tools/gen_syscall_table.sh` reads a kernel header and emits a C array indexed by syscall number.
+
+x86_64 (current):
+
+```bash
+tools/gen_syscall_table.sh /usr/include/x86_64-linux-gnu/asm/unistd_64.h > src/syscall/table_x86_64.inc
+```
+
+## Performance
+
+Median of 5 runs, `--quiet`, x86_64 Debian 13. Reproduce with `tools/bench.sh ./build/observare 5`.
+
+| Workload | Native ms | Monitored ms | x | +Lua rules ms | x |
+|---|---|---|---|---|---|
+| syscall-heavy (find) | 22 | 321 | 14.6 | 330 | 15.0 |
+| fork/exec-heavy | 24 | 55 | 2.3 | 57 | 2.4 |
+| file-open-heavy | 24 | 80 | 3.3 | 83 | 3.5 |
+| cpu-bound (few syscalls) | 258 | 262 | 1.0 | 262 | 1.0 |
+
 ## Limitations
 
-- x86_64 only. ptrace slows the target (about 15x on a syscall-heavy workload).
+- x86_64 only. ptrace slows syscall-heavy targets significantly (see Performance).
 - Only selected syscalls are decoded (exec, openat, setuid so far).
 - Network monitoring, file-descriptor tracking and eBPF are not implemented yet.
 - See the known limitations in `docs/detection-rules.md`.
