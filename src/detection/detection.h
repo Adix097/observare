@@ -25,6 +25,6 @@ const char* severity_str(severity_t s);
 // returns 1 if *out is filled
 int detection_evaluate(const event_t* e, const tracker_t* tr, alert_t* out);
 
-void alert_print(const alert_t* a);
+void alert_print(const alert_t* a, int color);
 
 #endif

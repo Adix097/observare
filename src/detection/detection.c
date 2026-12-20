@@ -1,5 +1,7 @@
+#define _POSIX_C_SOURCE 200809L
 #include "detection.h"
 
+#include <time.h>
 #include <stdio.h>
 #include <string.h>
 #include <fcntl.h>
@@ -149,11 +151,31 @@ int detection_evaluate(const event_t* e, const tracker_t* tr, alert_t* out) {
     return 0;
 }
 
-void alert_print(const alert_t* a) {
+void alert_print(const alert_t* a, int color) {
+    char ts[32];
+    time_t now = time(NULL);
+    struct tm tmv;
+    localtime_r(&now, &tmv);
+    strftime(ts, sizeof ts, "%Y-%m-%d %H:%M:%S", &tmv);
+
+    const char* on = "";
+    const char* off = "";
+    if (color) {
+        off = "\033[0m";
+        if (a->severity == SEV_HIGH) on = "\033[1;31m";
+        else if (a->severity == SEV_MEDIUM) on = "\033[1;33m";
+        else on = "\033[1;36m";
+    }
     printf(
-        "\n[ALERT] %s\n  Rule:   %s (%s)\n  Process: PID %d  %s\n"
-        "  Parent:  PID %d  %s\n  Reason:  %s\n\n",
-        severity_str(a->severity), a->rule_name, a->rule_id, a->tid, a->exe,
-        a->parent_tid, a->parent_exe[0] ? a->parent_exe : "<unknown>", a->reason
+        "\n%s[ALERT] %s%s\n"
+        "  Rule:      %s (%s)\n"
+        "  Process:   PID %d  %s\n"
+        "  Parent:    PID %d  %s\n"
+        "  Reason:    %s\n"
+        "  Timestamp: %s\n\n",
+        on, severity_str(a->severity), off, a->rule_name, a->rule_id,
+        a->tid, a->exe[0] ? a->exe : "<unknown>",
+        a->parent_tid, a->parent_exe[0] ? a->parent_exe : "<unknown>",
+        a->reason, ts
     );
 }
