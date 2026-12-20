@@ -185,6 +185,7 @@ int detection_evaluate(const event_t* e, const tracker_t* tr, alert_t* out) {
     if (rule_shell_exec(e, tr, out)) return 1;
     if (rule_sensitive_write(e, tr, out)) return 1;
     if (rule_process_chain(e, tr, out)) return 1;
+    if (rule_privilege(e, tr, out)) return 1;
     return 0;
 }
 
