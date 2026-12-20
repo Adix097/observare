@@ -38,3 +38,11 @@ foreach(t file_access failed_open process_create shell_exec privilege lua_rules)
         COMMAND sh ${CMAKE_SOURCE_DIR}/tests/integration/${t}.sh
                 $<TARGET_FILE:observare> ${CMAKE_BINARY_DIR})
 endforeach()
+
+# ---- unit tests ----
+add_executable(test_syscall tests/unit/test_syscall.c src/syscall/syscall.c)
+add_executable(test_process tests/unit/test_process.c src/process/process.c)
+foreach(t test_syscall test_process)
+    target_include_directories(${t} PRIVATE src)
+    add_test(NAME ${t} COMMAND ${t})
+endforeach()
