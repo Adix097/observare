@@ -16,5 +16,11 @@ add_executable(observare
     src/events/processor.c
     src/process/process.c
     src/detection/detection.c
+    src/lua/lua_engine.c
 )
+
 target_include_directories(observare PRIVATE src)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LUA REQUIRED lua5.4)
+target_include_directories(observare PRIVATE ${LUA_INCLUDE_DIRS})
+target_link_libraries(observare PRIVATE ${LUA_LIBRARIES})
