@@ -118,6 +118,7 @@ int processor_feed(processor_t* p, const raw_event_t* raw, event_t* out) {
         out->result = RESULT_SUCCESS;
     }
 
+    out->arg_flags = s->entry.args[2]; // openat: flags is the 3rd argument
     out->has_target = s->has_target;
     if (s->has_target) memcpy(out->target, s->target, sizeof out->target);
     s->used = 0;
