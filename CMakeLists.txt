@@ -33,7 +33,7 @@ foreach(prog file_access failed_open spawn_child spawn_shell priv_attempt)
     add_executable(${prog} tests/programs/${prog}.c)
 endforeach()
 
-foreach(t file_access failed_open process_create shell_exec privilege)
+foreach(t file_access failed_open process_create shell_exec privilege lua_rules)
     add_test(NAME ${t}
         COMMAND sh ${CMAKE_SOURCE_DIR}/tests/integration/${t}.sh
                 $<TARGET_FILE:observare> ${CMAKE_BINARY_DIR})
