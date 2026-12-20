@@ -25,3 +25,16 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(LUA REQUIRED lua5.4)
 target_include_directories(observare PRIVATE ${LUA_INCLUDE_DIRS})
 target_link_libraries(observare PRIVATE ${LUA_LIBRARIES})
+
+# ---- tests ----
+enable_testing()
+
+foreach(prog file_access failed_open spawn_child spawn_shell)
+    add_executable(${prog} tests/programs/${prog}.c)
+endforeach()
+
+foreach(t file_access failed_open process_create shell_exec)
+    add_test(NAME ${t}
+        COMMAND sh ${CMAKE_SOURCE_DIR}/tests/integration/${t}.sh
+                $<TARGET_FILE:observare> ${CMAKE_BINARY_DIR})
+endforeach()
