@@ -8,6 +8,7 @@
 #include "events/event.h"
 #include "events/processor.h"
 #include "process/process.h"
+#include "detection/detection.h"
 
 static uint64_t now_ns(void) {
     struct timespec ts;
@@ -71,7 +72,10 @@ int main(int argc, char** argv) {
                 ev.result == RESULT_SUCCESS && 
                 ev.has_target
             ) tracker_on_exec(tr, ev.tid, ev.target);
+            
             print_event(&ev);
+            alert_t al;
+            if (detection_evaluate(&ev, tr, &al)) alert_print(&al);
         }
     }
 

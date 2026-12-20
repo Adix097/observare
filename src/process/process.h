@@ -37,4 +37,7 @@ const proc_info_t* tracker_find(const tracker_t* t, pid_t tid);
 
 void tracker_print_tree(const tracker_t* t);
 
+// Parent of tid, or NULL if tid is the root or unknown
+const proc_info_t* tracker_parent(const tracker_t* t, pid_t tid);
+
 #endif
