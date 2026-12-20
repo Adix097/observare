@@ -17,24 +17,24 @@ typedef struct {
 
 typedef struct tracker tracker_t;
 
-tracker_t *tracker_create(void);
-void tracker_destroy(tracker_t *t);
+tracker_t* tracker_create(void);
+void tracker_destroy(tracker_t* t);
 
 // the root target exists from the start; its exe is learned on its first exec
-void tracker_add_root(tracker_t *t, pid_t tid, uint64_t now_ns);
+void tracker_add_root(tracker_t* t, pid_t tid, uint64_t now_ns);
 
 // parent created child the child inherits the parent's executable
-void tracker_on_create(tracker_t *t, pid_t parent, pid_t child, uint64_t now_ns);
+void tracker_on_create(tracker_t* t, pid_t parent, pid_t child, uint64_t now_ns);
 
 // SUCCESSFUL execve replaced the program failed execs must not call this
-void tracker_on_exec(tracker_t *t, pid_t tid, const char *exe);
+void tracker_on_exec(tracker_t* t, pid_t tid, const char* exe);
 
 // mark dead but keep the record
-void tracker_on_exit(tracker_t *t, pid_t tid);
+void tracker_on_exit(tracker_t* t, pid_t tid);
 
 // newest live record for tid, or NULL pointer valid until the next tracker call
-const proc_info_t *tracker_find(const tracker_t *t, pid_t tid);
+const proc_info_t* tracker_find(const tracker_t* t, pid_t tid);
 
-void tracker_print_tree(const tracker_t *t);
+void tracker_print_tree(const tracker_t* t);
 
 #endif

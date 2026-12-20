@@ -29,14 +29,14 @@ struct collector {
     pid_t last_tid; // thread to resume on the next call
 };
 
-static thread_t *find_thread(collector_t *c, pid_t tid) {
+static thread_t* find_thread(collector_t* c, pid_t tid) {
     for (int i = 0; i < c->nthreads; i++) {
         if (c->threads[i].tid == tid) return &c->threads[i];
     }
     return NULL;
 }
 
-static thread_t *add_thread(collector_t *c, pid_t tid, int in_syscall, int awaiting) {
+static thread_t* add_thread(collector_t* c, pid_t tid, int in_syscall, int awaiting) {
     if (c->nthreads >= MAX_THREADS) {
         fprintf(
             stderr, "observare: thread table full (%d); cannot track tid %d\n",
@@ -45,7 +45,7 @@ static thread_t *add_thread(collector_t *c, pid_t tid, int in_syscall, int await
         return NULL;
     }
 
-    thread_t *t = &c->threads[c->nthreads++];
+    thread_t* t = &c->threads[c->nthreads++];
     memset(t, 0, sizeof *t);
     t->tid = tid;
     t->in_syscall = in_syscall;
@@ -53,7 +53,7 @@ static thread_t *add_thread(collector_t *c, pid_t tid, int in_syscall, int await
     return t;
 }
 
-static void remove_thread(collector_t *c, pid_t tid) {
+static void remove_thread(collector_t* c, pid_t tid) {
     for (int i = 0; i < c->nthreads; i++) {
         if (c->threads[i].tid == tid) {
             c->threads[i] = c->threads[--c->nthreads]; // swap with last
@@ -69,7 +69,7 @@ static void resume(pid_t tid, int sig) {
 }
 
 // x86_64-specific
-static int read_syscall_regs(pid_t tid, raw_event_t *ev, int is_exit) {
+static int read_syscall_regs(pid_t tid, raw_event_t* ev, int is_exit) {
     struct user_regs_struct r;
     if (ptrace(PTRACE_GETREGS, tid, 0, &r) < 0) return -1;
 
@@ -83,8 +83,8 @@ static int read_syscall_regs(pid_t tid, raw_event_t *ev, int is_exit) {
     return 0;
 }
 
-collector_t *collector_start(char *const argv[]) {
-    collector_t *c = calloc(1, sizeof *c);
+collector_t* collector_start(char* const argv[]) {
+    collector_t* c = calloc(1, sizeof *c);
     if (!c) { 
         perror("calloc"); 
         return NULL; 
@@ -124,7 +124,7 @@ collector_t *collector_start(char *const argv[]) {
     return c;
 }
 
-int collector_next(collector_t *c, raw_event_t *ev) {
+int collector_next(collector_t* c, raw_event_t* ev) {
     memset(ev, 0, sizeof *ev);
 
     // only now let the previous thread continue
@@ -142,7 +142,7 @@ int collector_next(collector_t *c, raw_event_t *ev) {
             perror("waitpid");
             return -1;
         }
-        thread_t *t = find_thread(c, tid);
+        thread_t* t = find_thread(c, tid);
 
         if (WIFEXITED(status) || WIFSIGNALED(status)) {
             ev->tid = tid;
@@ -219,7 +219,7 @@ int collector_next(collector_t *c, raw_event_t *ev) {
     return 0;
 }
 
-int collector_read_string(collector_t *c, pid_t tid, unsigned long long addr, char *buf, size_t size) {
+int collector_read_string(collector_t* c, pid_t tid, unsigned long long addr, char* buf, size_t size) {
     (void)c;
     if (!buf || size == 0) return -1;
     buf[0] = '\0';
@@ -251,7 +251,7 @@ int collector_read_string(collector_t *c, pid_t tid, unsigned long long addr, ch
     return (int)got;
 }
 
-void collector_destroy(collector_t *c) {
+void collector_destroy(collector_t* c) {
     if (!c) return;
     for (int i = 0; i < c->nthreads; i++) {
         int status;

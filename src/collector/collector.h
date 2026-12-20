@@ -28,19 +28,19 @@ typedef struct {
 typedef struct collector collector_t;
 
 // Launch argv[0] under tracing returns NULL on failure (error printed)
-collector_t *collector_start(char *const argv[]);
+collector_t* collector_start(char* const argv[]);
 
 // Fetch the next event into *ev
 // Returns 1 = event delivered, 0 = no more events, -1 = error
 // The thread that produced the event stays frozen until the next call
-int collector_next(collector_t *c, raw_event_t *ev);
+int collector_next(collector_t* c, raw_event_t* ev);
 
 // copy a NUL-terminated string from thread tid's memory into buf
 // only valid while that thread is stopped always NUL-terminates
 // returns length or -1 if unreadable truncates at size - 1
-int collector_read_string(collector_t *c, pid_t tid, unsigned long long addr, char *buf, size_t size);
+int collector_read_string(collector_t* c, pid_t tid, unsigned long long addr, char* buf, size_t size);
 
 // frees the collector and kills any targets still alive
-void collector_destroy(collector_t *c);
+void collector_destroy(collector_t* c);
 
 #endif

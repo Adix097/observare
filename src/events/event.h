@@ -24,14 +24,14 @@ typedef struct {
     pid_t tid;
     event_type_t type;
     long syscall_nr;
-    const char *syscall_name; // static string may be NULL
+    const char* syscall_name; // static string may be NULL
     result_t result;
     int err; // errno value when result == RESULT_FAILURE
     int has_target; // 0 = no path known
     char target[EVENT_TARGET_MAX];
 } event_t;
 
-const char *event_type_str(event_type_t t);
-const char *result_str(result_t r);
+const char* event_type_str(event_type_t t);
+const char* result_str(result_t r);
 
 #endif

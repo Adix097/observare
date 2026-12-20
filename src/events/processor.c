@@ -22,7 +22,7 @@ typedef struct {
 } pending_t;
 
 struct processor {
-    collector_t *collector;
+    collector_t* collector;
     uint64_t next_seq;
     pending_t pending[MAX_PENDING];
 };
@@ -33,22 +33,22 @@ static uint64_t now_ns(void) {
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 
-processor_t *processor_create(collector_t *c) {
-    processor_t *p = calloc(1, sizeof *p);
+processor_t* processor_create(collector_t* c) {
+    processor_t* p = calloc(1, sizeof *p);
     if (p) p->collector = c;
     return p;
 }
 
-void processor_destroy(processor_t *p) { free(p); }
+void processor_destroy(processor_t* p) { free(p); }
 
-static pending_t *find_pending(processor_t *p, pid_t tid) {
+static pending_t* find_pending(processor_t* p, pid_t tid) {
     for (int i = 0; i < MAX_PENDING; i++)
         if (p->pending[i].used && p->pending[i].tid == tid) return &p->pending[i];
     return NULL;
 }
 
-static pending_t *alloc_pending(processor_t *p, pid_t tid) {
-    pending_t *s = find_pending(p, tid);
+static pending_t* alloc_pending(processor_t* p, pid_t tid) {
+    pending_t* s = find_pending(p, tid);
     if (s) return s;
     for (int i = 0; i < MAX_PENDING; i++) {
         if (!p->pending[i].used) {
@@ -73,9 +73,9 @@ static event_type_t type_for(long nr) {
     return EVENT_SYSCALL_OTHER;
 }
 
-int processor_feed(processor_t *p, const raw_event_t *raw, event_t *out) {
+int processor_feed(processor_t* p, const raw_event_t* raw, event_t* out) {
     if (raw->kind == RAW_SYSCALL_ENTRY) {
-        pending_t *s = alloc_pending(p, raw->tid);
+        pending_t* s = alloc_pending(p, raw->tid);
         if (!s) return 0;
         s->entry = *raw;
         s->has_target = 0;
@@ -94,12 +94,12 @@ int processor_feed(processor_t *p, const raw_event_t *raw, event_t *out) {
 
     if (raw->kind != RAW_SYSCALL_EXIT) {
         // drop any half-finished syscall
-        pending_t *s = find_pending(p, raw->tid);
+        pending_t* s = find_pending(p, raw->tid);
         if (s) s->used = 0;
         return 0;
     }
 
-    pending_t *s = find_pending(p, raw->tid);
+    pending_t* s = find_pending(p, raw->tid);
     if (!s) return 0; 
 
     memset(out, 0, sizeof *out);

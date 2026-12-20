@@ -15,7 +15,7 @@ static uint64_t now_ns(void) {
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 
-static void print_event(const event_t *e) {
+static void print_event(const event_t* e) {
     if (e->type == EVENT_SYSCALL_OTHER) return;
 
     printf("[EVENT #%llu] %s %s", (unsigned long long)e->seq, event_type_str(e->type), result_str(e->result));
@@ -23,7 +23,7 @@ static void print_event(const event_t *e) {
     printf("\n\ttid: %d\n\tpath: %s\n", e->tid, e->has_target ? e->target : "<unknown>");
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
     int i = 1;
     if (i < argc && strcmp(argv[i], "--") == 0) i++;
     if (i >= argc) {
@@ -31,10 +31,10 @@ int main(int argc, char **argv) {
         return 2;
     }
 
-    collector_t *c = collector_start(&argv[i]);
+    collector_t* c = collector_start(&argv[i]);
     if (!c) return 1;
-    processor_t *p = processor_create(c);
-    tracker_t *tr = tracker_create();
+    processor_t* p = processor_create(c);
+    tracker_t* tr = tracker_create();
     if (!p || !tr) {
         processor_destroy(p);
         tracker_destroy(tr);
