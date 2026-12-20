@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <fcntl.h>
 
 const char* severity_str(severity_t s) {
     switch (s) {
@@ -64,15 +65,72 @@ static int rule_shell_exec(const event_t* e, const tracker_t* tr, alert_t* out) 
     return 1;
 }
 
+static int is_sensitive_path(const char* path) {
+    static const char* const exact[] = {
+        "/etc/passwd", "/etc/shadow", "/etc/sudoers", "/etc/ssh/sshd_config"};
+    for (size_t i = 0; i < sizeof exact / sizeof exact[0]; i++)
+        if (strcmp(path, exact[i]) == 0) return 1;
+    return strncmp(path, "/etc/sudoers.d/", 15) == 0;
+}
+
+static int has_write_intent(unsigned long long flags) {
+    return (flags & O_ACCMODE) != O_RDONLY || (flags & O_CREAT) || (flags & O_TRUNC);
+}
+
+// DR-02: sensitive file opened for writing
+static int rule_sensitive_write(const event_t* e, const tracker_t* tr, alert_t* out) {
+    if (e->type != EVENT_FILE_OPEN || !e->has_target) return 0;
+    if (!is_sensitive_path(e->target) || !has_write_intent(e->arg_flags)) return 0;
+
+    memset(out, 0, sizeof *out);
+    out->rule_id = "DR-02";
+    out->rule_name = "Sensitive File Modification";
+    out->tid = e->tid;
+    snprintf(out->exe, sizeof out->exe, "%s", e->target);
+
+    const proc_info_t* p = tracker_find(tr, e->tid);
+    if (p) {
+        out->parent_tid = p->parent_tid;
+        const proc_info_t* pp = tracker_find(tr, p->parent_tid);
+
+        if (pp && pp->has_exe) {
+            snprintf(out->parent_exe, sizeof out->parent_exe, "%s", pp->exe);
+        }
+
+        if (p->has_exe) {
+            snprintf(out->exe, sizeof out->exe, "%s", p->exe);
+        }
+    }
+
+    if (e->result == RESULT_SUCCESS) {
+        out->severity = SEV_HIGH;
+        snprintf(
+            out->reason, sizeof out->reason,
+            "Opened %.195s for writing (open succeeded; no write observed yet).", e->target
+        );
+                 
+    } else {
+        out->severity = SEV_MEDIUM;
+        snprintf(
+            out->reason, sizeof out->reason,
+            "Attempted to open %.150s for writing, but it failed (%s).",
+            e->target, strerror(e->err)
+        );
+    }
+    return 1;
+}
+
 int detection_evaluate(const event_t* e, const tracker_t* tr, alert_t* out) {
-    return rule_shell_exec(e, tr, out);
+    if (rule_shell_exec(e, tr, out)) return 1;
+    if (rule_sensitive_write(e, tr, out)) return 1;
+    return 0;
 }
 
 void alert_print(const alert_t* a) {
     printf(
         "\n[ALERT] %s\n  Rule:   %s (%s)\n  Process: PID %d  %s\n"
-       "  Parent:  PID %d  %s\n  Reason:  %s\n\n",
-       severity_str(a->severity), a->rule_name, a->rule_id, a->tid, a->exe,
-       a->parent_tid, a->parent_exe[0] ? a->parent_exe : "<unknown>", a->reason
+        "  Parent:  PID %d  %s\n  Reason:  %s\n\n",
+        severity_str(a->severity), a->rule_name, a->rule_id, a->tid, a->exe,
+        a->parent_tid, a->parent_exe[0] ? a->parent_exe : "<unknown>", a->reason
     );
 }
