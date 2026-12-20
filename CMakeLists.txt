@@ -10,6 +10,7 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_executable(observare
     src/main.c
+    src/cli/cli.c
     src/collector/ptrace.c
     src/syscall/syscall.c
     src/events/event.c
