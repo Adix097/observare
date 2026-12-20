@@ -7,7 +7,8 @@
 typedef enum {
     EVENT_SYSCALL_OTHER,
     EVENT_FILE_OPEN,
-    EVENT_PROCESS_EXEC
+    EVENT_PROCESS_EXEC,
+    EVENT_PRIVILEGE_CHANGE
 } event_type_t;
 
 typedef enum {

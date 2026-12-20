@@ -29,11 +29,11 @@ target_link_libraries(observare PRIVATE ${LUA_LIBRARIES})
 # ---- tests ----
 enable_testing()
 
-foreach(prog file_access failed_open spawn_child spawn_shell)
+foreach(prog file_access failed_open spawn_child spawn_shell priv_attempt)
     add_executable(${prog} tests/programs/${prog}.c)
 endforeach()
 
-foreach(t file_access failed_open process_create shell_exec)
+foreach(t file_access failed_open process_create shell_exec privilege)
     add_test(NAME ${t}
         COMMAND sh ${CMAKE_SOURCE_DIR}/tests/integration/${t}.sh
                 $<TARGET_FILE:observare> ${CMAKE_BINARY_DIR})

@@ -2,9 +2,10 @@
 
 const char* event_type_str(event_type_t t) {
     switch (t) {
-        case EVENT_FILE_OPEN:    return "FILE_OPEN";
-        case EVENT_PROCESS_EXEC: return "PROCESS_EXEC";
-        default:                 return "SYSCALL_OTHER";
+        case EVENT_FILE_OPEN:        return "FILE_OPEN";
+        case EVENT_PROCESS_EXEC:     return "PROCESS_EXEC";
+        case EVENT_PRIVILEGE_CHANGE: return "PRIVILEGE_CHANGE";
+        default:                     return "SYSCALL_OTHER";
     }
 }
 
