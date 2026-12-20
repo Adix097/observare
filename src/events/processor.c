@@ -1,7 +1,9 @@
 #define _POSIX_C_SOURCE 200809L
 #include "processor.h"
 
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -11,6 +13,7 @@
 #define SYS_EXECVE 59
 #define SYS_OPENAT 257
 #define MAX_PENDING 256
+#define SYS_SETUID 105
 
 // one in-flight syscall (entry seen, exit not yet) per thread
 typedef struct {
@@ -70,6 +73,7 @@ static int path_arg_index(long nr) {
 static event_type_t type_for(long nr) {
     if (nr == SYS_OPENAT) return EVENT_FILE_OPEN;
     if (nr == SYS_EXECVE) return EVENT_PROCESS_EXEC;
+    if (nr == SYS_SETUID) return EVENT_PRIVILEGE_CHANGE;
     return EVENT_SYSCALL_OTHER;
 }
 
@@ -102,7 +106,8 @@ int processor_feed(processor_t* p, const raw_event_t* raw, event_t* out) {
     pending_t* s = find_pending(p, raw->tid);
     if (!s) return 0; 
 
-    memset(out, 0, sizeof *out);
+    memset(out, 0, offsetof(event_t, target)); // everything before target
+    out->target[0] = '\0';
     out->seq = p->next_seq++;
     out->mono_ns = now_ns();
     out->tid = raw->tid;
@@ -118,9 +123,10 @@ int processor_feed(processor_t* p, const raw_event_t* raw, event_t* out) {
         out->result = RESULT_SUCCESS;
     }
 
+    if (out->type == EVENT_PRIVILEGE_CHANGE) out->arg_flags = s->entry.args[0];
     out->arg_flags = s->entry.args[2]; // openat: flags is the 3rd argument
     out->has_target = s->has_target;
-    if (s->has_target) memcpy(out->target, s->target, sizeof out->target);
+    if (s->has_target) snprintf(out->target, sizeof out->target, "%s", s->target);
     s->used = 0;
     return 1;
 }

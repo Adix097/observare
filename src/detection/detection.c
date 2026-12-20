@@ -144,10 +144,48 @@ static int rule_process_chain(const event_t* e, const tracker_t* tr, alert_t* ou
     return 1;
 }
 
+// DR-04: attempt to change credentials
+static int rule_privilege(const event_t* e, const tracker_t* tr, alert_t* out) {
+    if (e->type != EVENT_PRIVILEGE_CHANGE) return 0;
+
+    memset(out, 0, sizeof *out);
+    out->rule_id = "DR-04";
+    out->rule_name = "Privilege Modification";
+    out->tid = e->tid;
+
+    const proc_info_t* p = tracker_find(tr, e->tid);
+    if (p) {
+        if (p->has_exe) snprintf(out->exe, sizeof out->exe, "%s", p->exe);
+        out->parent_tid = p->parent_tid;
+        const proc_info_t* pp = tracker_find(tr, p->parent_tid);
+        if (pp && pp->has_exe) {
+            snprintf(out->parent_exe, sizeof out->parent_exe, "%s", pp->exe);
+        }
+    }
+
+    if (e->result == RESULT_SUCCESS) {
+        out->severity = (e->arg_flags == 0) ? SEV_HIGH : SEV_MEDIUM;
+        snprintf(
+            out->reason, sizeof out->reason,
+            "setuid(%llu) succeeded: the process changed its user id.",
+            e->arg_flags
+        );
+    } else {
+        out->severity = SEV_MEDIUM;
+        snprintf(
+            out->reason, sizeof out->reason,
+            "Attempted setuid(%llu) but it failed (%s); no change was made.",
+            e->arg_flags, strerror(e->err)
+        );
+    }
+    return 1;
+}
+
 int detection_evaluate(const event_t* e, const tracker_t* tr, alert_t* out) {
     if (rule_shell_exec(e, tr, out)) return 1;
     if (rule_sensitive_write(e, tr, out)) return 1;
     if (rule_process_chain(e, tr, out)) return 1;
+    if (rule_privilege(e, tr, out)) return 1;
     return 0;
 }
 
