@@ -46,6 +46,7 @@ static int rule_shell_exec(const event_t* e, const tracker_t* tr, alert_t* out) 
     snprintf(out->exe, sizeof out->exe, "%s", e->target);
 
     const proc_info_t* p = tracker_find(tr, e->tid);
+    if (p && p->parent_tid == 0) return 0; // the operator launched this program directly
 
     if (p) {
         out->parent_tid = p->parent_tid;
